@@ -126,6 +126,87 @@ def _point_at_mile(
     return points[-1]
 
 
+def sample_corridor(
+    routes: list[list[tuple[float, float]]],
+    *,
+    spacing_mi: float = 20,
+    offset_mi: float = 8,
+    cap: int = 250,
+) -> list[tuple[float, float]]:
+    """Coarse points along each route, plus a buffer on either side.
+
+    Coordinates are rounded to two decimals so they share forecast cells.
+    The list is capped so one plan stays a handful of weather requests.
+    """
+    found: list[tuple[float, float]] = []
+    seen: set[tuple[float, float]] = set()
+    for points in routes:
+        if len(points) < 2:
+            continue
+        cumulative = _cumulative_miles(points)
+        total = cumulative[-1]
+        mile = 0.0
+        while True:
+            position = min(mile, total)
+            lat, lon = _point_at_mile(points, cumulative, position)
+            bearing = _bearing_at(points, cumulative, position)
+            for candidate in (
+                (lat, lon),
+                _offset_miles(lat, lon, bearing + 90, offset_mi),
+                _offset_miles(lat, lon, bearing - 90, offset_mi),
+            ):
+                cell = (round(candidate[0], 2), round(candidate[1], 2))
+                if cell not in seen:
+                    seen.add(cell)
+                    found.append(cell)
+            if mile >= total - _MILE_EPSILON:
+                break
+            mile += spacing_mi
+    if len(found) <= cap:
+        return found
+    stride = len(found) / cap
+    return [found[min(len(found) - 1, int(index * stride))] for index in range(cap)]
+
+
+def _bearing_at(
+    points: list[tuple[float, float]],
+    cumulative: list[float],
+    mile: float,
+) -> float:
+    for index in range(1, len(cumulative)):
+        if cumulative[index] >= mile - _MILE_EPSILON:
+            lat1, lon1 = points[index - 1]
+            lat2, lon2 = points[index]
+            return _bearing(lat1, lon1, lat2, lon2)
+    lat1, lon1 = points[-2]
+    lat2, lon2 = points[-1]
+    return _bearing(lat1, lon1, lat2, lon2)
+
+
+def _bearing(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    phi1 = math.radians(lat1)
+    phi2 = math.radians(lat2)
+    d_lon = math.radians(lon2 - lon1)
+    y = math.sin(d_lon) * math.cos(phi2)
+    x = math.cos(phi1) * math.sin(phi2) - math.sin(phi1) * math.cos(phi2) * math.cos(d_lon)
+    return (math.degrees(math.atan2(y, x)) + 360) % 360
+
+
+def _offset_miles(lat: float, lon: float, bearing_deg: float, distance_mi: float) -> tuple[float, float]:
+    angular = distance_mi / EARTH_RADIUS_MI
+    bearing = math.radians(bearing_deg)
+    lat1 = math.radians(lat)
+    lon1 = math.radians(lon)
+    lat2 = math.asin(
+        math.sin(lat1) * math.cos(angular) + math.cos(lat1) * math.sin(angular) * math.cos(bearing)
+    )
+    lon2 = lon1 + math.atan2(
+        math.sin(bearing) * math.sin(angular) * math.cos(lat1),
+        math.cos(angular) - math.sin(lat1) * math.sin(lat2),
+    )
+    return math.degrees(lat2), (math.degrees(lon2) + 540) % 360 - 180
+
+
 def _duration_at_mile(
     mile: float,
     total_miles: float,

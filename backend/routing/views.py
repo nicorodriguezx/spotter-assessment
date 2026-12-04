@@ -1,3 +1,7 @@
+import uuid
+from datetime import timedelta
+
+from django.core.cache import cache
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
@@ -6,8 +10,11 @@ from routing.services.geocoding import GeocodeError, Place, geocode_one, search_
 from routing.services.recommend import ScoredRoute, average_risk, miles_by_risk, recommend
 from routing.services.risk import RISK_LABELS, checkpoint_risk
 from routing.services.routes import RoutingError, fetch_routes
-from routing.services.sampling import sample_checkpoints
+from routing.services.sampling import sample_checkpoints, sample_corridor
 from routing.services.weather import WeatherError, conditions_at, forecasts_for
+
+HEATMAP_HOURS = 49
+HEATMAP_CACHE_SECONDS = 60 * 30
 
 PROVIDER_LABELS = {
     "ors": "OpenRouteService HGV",
@@ -28,6 +35,20 @@ def geocode(request):
             ]
         }
     )
+
+
+@api_view(["GET"])
+def heatmap(request):
+    heatmap_id = request.GET.get("id", "").strip()
+    if not heatmap_id:
+        return Response({"detail": "Missing heatmap id."}, status=400)
+    payload = cache.get(f"heatmap-{heatmap_id}")
+    if payload is None:
+        return Response(
+            {"detail": "That forecast is no longer cached. Plan the trip again."},
+            status=404,
+        )
+    return Response(payload)
 
 
 @api_view(["POST"])
@@ -72,7 +93,9 @@ def _assemble_plan(*, route_set, departure, load_lb: float, interval_miles: int)
         for route in route_set.routes
     ]
     flat_points = [(sample.lat, sample.lon) for samples in sampled for sample in samples]
-    forecasts = forecasts_for(flat_points)
+    corridor = sample_corridor([list(route.points) for route in route_set.routes])
+    forecasts = forecasts_for([*flat_points, *corridor])
+    corridor_forecasts = forecasts[len(flat_points) :]
 
     routes_payload = []
     scored: list[ScoredRoute] = []
@@ -127,6 +150,12 @@ def _assemble_plan(*, route_set, departure, load_lb: float, interval_miles: int)
         )
 
     recommended_id, reason = recommend(scored)
+    heatmap_payload = _heatmap_payload(
+        corridor,
+        corridor_forecasts,
+        departure=departure,
+        load_lb=load_lb,
+    )
     return {
         "routes": routes_payload,
         "recommended_route_id": recommended_id,
@@ -135,7 +164,28 @@ def _assemble_plan(*, route_set, departure, load_lb: float, interval_miles: int)
         "interval_miles": interval_miles,
         "load_lb": load_lb,
         "departure": departure.isoformat(),
+        "heatmap": heatmap_payload,
     }
+
+
+def _heatmap_payload(points, forecasts, *, departure, load_lb: float) -> dict:
+    payload_points = []
+    for (lat, lon), series in zip(points, forecasts):
+        scores = []
+        for hour in range(HEATMAP_HOURS):
+            conditions = conditions_at(series, departure + timedelta(hours=hour))
+            level = checkpoint_risk(
+                conditions.wind_mph,
+                conditions.rain_in_hr,
+                conditions.snow_in_hr,
+                load_lb,
+            )
+            scores.append(int(level))
+        payload_points.append({"lat": lat, "lon": lon, "scores": scores})
+    heatmap_id = uuid.uuid4().hex
+    payload = {"id": heatmap_id, "points": payload_points}
+    cache.set(f"heatmap-{heatmap_id}", payload, HEATMAP_CACHE_SECONDS)
+    return payload
 
 
 def _summary(route) -> str:

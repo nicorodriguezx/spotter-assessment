@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from django.test import SimpleTestCase
 
-from routing.services.sampling import Step, polyline_length_mi, sample_checkpoints
+from routing.services.sampling import Step, polyline_length_mi, sample_checkpoints, sample_corridor
 
 DEPARTURE = datetime(2026, 12, 5, 14, 0, tzinfo=timezone.utc)
 
@@ -96,3 +96,17 @@ class SamplingTests(SimpleTestCase):
         )
         self.assertAlmostEqual(samples[1].duration_min, 40, places=4)
         self.assertEqual(samples[1].eta, DEPARTURE + timedelta(minutes=40))
+
+
+class CorridorTests(SimpleTestCase):
+    def test_buffer_points_leave_the_centerline_and_stay_under_the_cap(self):
+        line = [(40.0 + index, -100.0) for index in range(11)]
+        points = sample_corridor([line], spacing_mi=5, offset_mi=8, cap=250)
+        self.assertLessEqual(len(points), 250)
+        self.assertGreater(len(points), 10)
+        self.assertTrue(any(abs(lon + 100.0) > 0.05 for _lat, lon in points))
+
+    def test_long_corridor_is_capped(self):
+        line = [(25.0 + index * 0.5, -100.0) for index in range(40)]
+        points = sample_corridor([line], spacing_mi=2, offset_mi=8, cap=30)
+        self.assertEqual(len(points), 30)

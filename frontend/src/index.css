@@ -352,6 +352,27 @@ button[type='submit']:disabled {
   font-weight: 700;
 }
 
+.time-slider {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.8rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #e2dacd;
+  font-size: 0.85rem;
+}
+
+.time-slider input[type='range'] {
+  padding: 0;
+  accent-color: #16382f;
+}
+
+.slider-note {
+  color: #5c564c;
+  font-weight: 500;
+}
+
 @media (max-width: 860px) {
   .workspace {
     grid-template-columns: 1fr;

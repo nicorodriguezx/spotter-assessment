@@ -138,6 +138,16 @@ class PlanApiTests(SimpleTestCase):
             self.assertGreater(len(route["checkpoints"]), 1)
             self.assertTrue(all(point["risk"] == "low" for point in route["checkpoints"]))
             self.assertFalse(route["has_no_travel"])
+        points = body["heatmap"]["points"]
+        self.assertGreater(len(points), 0)
+        self.assertLessEqual(len(points), 250)
+        self.assertTrue(all(len(point["scores"]) == 49 for point in points))
+        self.assertTrue(all(score == 0 for point in points for score in point["scores"]))
+        cached = self.client.get("/api/heatmap", {"id": body["heatmap"]["id"]})
+        self.assertEqual(cached.status_code, 200)
+        self.assertEqual(cached.json()["points"], points)
+        missing = self.client.get("/api/heatmap")
+        self.assertEqual(missing.status_code, 400)
 
     @patch("routing.services.weather.requests.get")
     @patch("routing.services.routes.requests.post")

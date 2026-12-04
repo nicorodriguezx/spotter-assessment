@@ -39,6 +39,17 @@ export interface RouteOption {
   has_no_travel: boolean
 }
 
+export interface HeatPoint {
+  lat: number
+  lon: number
+  scores: number[]
+}
+
+export interface Heatmap {
+  id: string
+  points: HeatPoint[]
+}
+
 export interface PlanResponse {
   routes: RouteOption[]
   recommended_route_id: string
@@ -47,6 +58,7 @@ export interface PlanResponse {
   interval_miles: number
   load_lb: number
   departure: string
+  heatmap: Heatmap
 }
 
 export interface PlanRequest {

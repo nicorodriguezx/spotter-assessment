@@ -1,12 +1,15 @@
 import { useEffect } from 'react'
 import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
 import { ROUTE_COLORS } from '../format'
-import type { RouteOption } from '../types'
+import type { HeatPoint, RouteOption } from '../types'
 import { CheckpointPopup } from './CheckpointPopup'
+import { HeatmapLayer } from './HeatmapLayer'
 
 interface MapViewProps {
   routes: RouteOption[]
   selectedId: string | null
+  heatmap: HeatPoint[]
+  hour: number
 }
 
 const RISK_COLOR: Record<string, string> = {
@@ -17,7 +20,7 @@ const RISK_COLOR: Record<string, string> = {
   no_travel: '#6a1b9a',
 }
 
-export function MapView({ routes, selectedId }: MapViewProps) {
+export function MapView({ routes, selectedId, heatmap, hour }: MapViewProps) {
   return (
     <MapContainer
       center={[39.8, -98.6]}
@@ -30,6 +33,7 @@ export function MapView({ routes, selectedId }: MapViewProps) {
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       {routes.length > 0 ? <FitToRoutes routes={routes} selectedId={selectedId} /> : null}
+      <HeatmapLayer points={heatmap} hour={hour} />
       {[...routes].sort((left, right) => (left.id === selectedId ? 1 : right.id === selectedId ? -1 : 0)).map((route) => {
         const index = routes.findIndex((item) => item.id === route.id)
         const selected = route.id === selectedId

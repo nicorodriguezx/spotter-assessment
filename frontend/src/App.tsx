@@ -4,6 +4,7 @@ import { MapView } from './components/MapView'
 import { PlanForm } from './components/PlanForm'
 import { RiskLegend } from './components/RiskLegend'
 import { RouteList } from './components/RouteList'
+import { TimeSlider } from './components/TimeSlider'
 import type { PlanRequest, PlanResponse } from './types'
 
 export default function App() {
@@ -11,6 +12,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [hour, setHour] = useState(0)
 
   async function handleSubmit(input: PlanRequest) {
     setLoading(true)
@@ -19,6 +21,7 @@ export default function App() {
       const result = await planTrip(input)
       setPlan(result)
       setSelectedId(result.recommended_route_id)
+      setHour(0)
     } catch (caught) {
       setPlan(null)
       setSelectedId(null)
@@ -61,9 +64,15 @@ export default function App() {
             </p>
           )}
           <RiskLegend />
+          {plan ? <TimeSlider hour={hour} onChange={setHour} /> : null}
         </aside>
         <main className="map-pane">
-          <MapView routes={plan?.routes ?? []} selectedId={selectedId} />
+          <MapView
+            routes={plan?.routes ?? []}
+            selectedId={selectedId}
+            heatmap={plan?.heatmap.points ?? []}
+            hour={hour}
+          />
         </main>
       </div>
     </div>
