@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: spotter-assessment
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEBUG
+        value: "False"
+      - key: ORS_BASE_URL
+        value: https://api.heigit.org/openrouteservice
+      - key: ALLOWED_HOSTS
+        value: .onrender.com
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: ORS_API_KEY
+        sync: false

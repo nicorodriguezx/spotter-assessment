@@ -1,0 +1,8 @@
+.git
+.venv
+**/node_modules
+frontend/dist
+backend/.cache
+backend/staticfiles
+backend/db.sqlite3
+**/.env
