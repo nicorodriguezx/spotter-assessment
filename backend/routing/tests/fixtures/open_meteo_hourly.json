@@ -1,0 +1,16 @@
+{
+  "latitude": 32.78,
+  "longitude": -96.8,
+  "timezone": "GMT",
+  "utc_offset_seconds": 0,
+  "hourly": {
+    "time": [
+      "2026-12-05T13:00",
+      "2026-12-05T14:00",
+      "2026-12-05T15:00"
+    ],
+    "wind_speed_10m": [10.2, 36.0, 12.5],
+    "rain": [0.0, 0.2, null],
+    "snowfall": [0.0, 0.0, 1.25]
+  }
+}
