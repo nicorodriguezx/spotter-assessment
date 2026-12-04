@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { memo, useEffect } from 'react'
 import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
 import { ROUTE_COLORS } from '../format'
 import type { HeatPoint, RouteOption } from '../types'
@@ -32,9 +32,26 @@ export function MapView({ routes, selectedId, heatmap, hour }: MapViewProps) {
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      {routes.length > 0 ? <FitToRoutes routes={routes} selectedId={selectedId} /> : null}
+      <RouteGraphics routes={routes} selectedId={selectedId} />
       <HeatmapLayer points={heatmap} hour={hour} />
-      {[...routes].sort((left, right) => (left.id === selectedId ? 1 : right.id === selectedId ? -1 : 0)).map((route) => {
+    </MapContainer>
+  )
+}
+
+const RouteGraphics = memo(function RouteGraphics({
+  routes,
+  selectedId,
+}: {
+  routes: RouteOption[]
+  selectedId: string | null
+}) {
+  const ordered = [...routes].sort((left, right) =>
+    left.id === selectedId ? 1 : right.id === selectedId ? -1 : 0,
+  )
+  return (
+    <>
+      {routes.length > 0 ? <FitToRoutes routes={routes} selectedId={selectedId} /> : null}
+      {ordered.map((route) => {
         const index = routes.findIndex((item) => item.id === route.id)
         const selected = route.id === selectedId
         const positions = route.geometry.coordinates.map(
@@ -71,9 +88,9 @@ export function MapView({ routes, selectedId, heatmap, hour }: MapViewProps) {
           </CircleMarker>
         )),
       )}
-    </MapContainer>
+    </>
   )
-}
+})
 
 function FitToRoutes({ routes, selectedId }: { routes: RouteOption[]; selectedId: string | null }) {
   const map = useMap()

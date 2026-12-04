@@ -220,6 +220,26 @@ class RouteTests(SimpleTestCase):
         self.assertEqual(post.call_count, 1)
         get.assert_not_called()
 
+    @patch("routing.services.routes.requests.get")
+    @patch("routing.services.routes.requests.post")
+    def test_rejected_key_falls_back_to_osrm(self, post, get):
+        post.return_value = FakeResponse(403, {"error": "Access to this API has been disallowed"})
+        get.return_value = FakeResponse(
+            200,
+            {
+                "code": "Ok",
+                "routes": [
+                    osrm_route((-96.8, 32.78), (-97.3, 32.75), 50_000, 3_000),
+                    osrm_route((-96.8, 32.78), (-97.1, 32.6), 55_000, 3_200),
+                    osrm_route((-96.8, 32.78), (-97.5, 32.9), 60_000, 3_400),
+                ],
+            },
+        )
+        result = fetch_routes(32.78, -96.8, 32.75, -97.3)
+        self.assertTrue(all(route.provider == "osrm" for route in result.routes))
+        self.assertIn("rejected the API key", result.note)
+        self.assertEqual(post.call_count, 1)
+
     @patch("routing.services.routes.requests.post")
     def test_missing_api_key(self, post):
         with override_settings(ORS_API_KEY=""):

@@ -67,7 +67,30 @@ select {
 }
 
 .map-pane {
+  position: relative;
   min-height: 0;
+}
+
+.map-empty {
+  position: absolute;
+  z-index: 500;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.55rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(247, 244, 238, 0.94);
+  color: #3d4654;
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #16382f;
+  outline-offset: 2px;
 }
 
 .map {
@@ -374,17 +397,28 @@ button[type='submit']:disabled {
 }
 
 @media (max-width: 860px) {
+  html,
+  body,
+  #root,
+  .app {
+    height: auto;
+    min-height: 100%;
+  }
+
   .workspace {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(360px, 62vh);
+    display: block;
+    height: auto;
   }
 
   .sidebar {
+    overflow: visible;
     border-right: 0;
     border-bottom: 1px solid #d9d1c3;
   }
 
+  .map-pane,
   .map {
-    min-height: 360px;
+    height: 70vh;
+    min-height: 420px;
   }
 }

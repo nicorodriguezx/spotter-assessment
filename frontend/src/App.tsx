@@ -67,6 +67,9 @@ export default function App() {
           {plan ? <TimeSlider hour={hour} onChange={setHour} /> : null}
         </aside>
         <main className="map-pane">
+          {plan ? null : (
+            <p className="map-empty">Plan a trip to draw routes, checkpoints, and the forecast.</p>
+          )}
           <MapView
             routes={plan?.routes ?? []}
             selectedId={selectedId}

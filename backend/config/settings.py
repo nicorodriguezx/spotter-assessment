@@ -77,6 +77,7 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT.mkdir(parents=True, exist_ok=True)
 FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
 # Serves the Vite build at the site root (/ and /assets/...) in production.
 WHITENOISE_ROOT = FRONTEND_DIST if FRONTEND_DIST.exists() else None
