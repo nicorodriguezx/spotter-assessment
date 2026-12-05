@@ -62,7 +62,7 @@ def fetch_routes(
     if cached is not None:
         return cached
 
-    ors_routes, ors_limited, key_rejected = _openrouteservice_routes(
+    ors_routes, ors_limited = _openrouteservice_routes(
         origin_lat, origin_lon, destination_lat, destination_lon
     )
     osrm_routes: list[RouteOption] = []
@@ -86,7 +86,6 @@ def fetch_routes(
         ors_limited=ors_limited,
         used_osrm=bool(osrm_routes),
         osrm_problem=osrm_problem,
-        key_rejected=key_rejected,
     )
     result = RouteSet(routes=tuple(merged[:3]), note=note)
     cache.set(cache_key, result, CACHE_SECONDS)
@@ -98,8 +97,8 @@ def _openrouteservice_routes(
     origin_lon: float,
     destination_lat: float,
     destination_lon: float,
-) -> tuple[list[RouteOption], bool, bool]:
-    """Return HGV routes, whether alternatives were limited, and whether the key was rejected."""
+) -> tuple[list[RouteOption], bool]:
+    """Return HGV routes and whether alternatives were limited."""
     alternative = _post_ors(origin_lat, origin_lon, destination_lat, destination_lon, alternatives=True)
     if alternative.status_code == 429:
         raise RoutingError(
@@ -107,14 +106,14 @@ def _openrouteservice_routes(
             status=429,
         )
     if alternative.status_code in {401, 403}:
-        return [], True, True
+        raise RoutingError("OpenRouteService rejected the API key.", status=502)
     if alternative.status_code == 200:
         routes = _parse_ors(alternative)
         if len(routes) >= 3:
-            return routes, False, False
+            return routes, False
         if routes:
             # Fewer than three alternatives. Keep these and let the caller fill from OSRM.
-            return routes, True, False
+            return routes, True
 
     # A 400 here is usually the hosted 100 km alternative cap. Ask once more for the
     # single HGV route, which still allows trips up to 6,000 km.
@@ -125,12 +124,12 @@ def _openrouteservice_routes(
             status=429,
         )
     if single.status_code in {401, 403}:
-        return [], True, True
+        raise RoutingError("OpenRouteService rejected the API key.", status=502)
     if single.status_code != 200:
         if single.status_code in {400, 404}:
-            return [], True, False
+            return [], True
         raise RoutingError(_ors_failure_message(single), status=502)
-    return _parse_ors(single), True, False
+    return _parse_ors(single), True
 
 
 def _post_ors(
@@ -321,16 +320,9 @@ def _note(
     ors_limited: bool,
     used_osrm: bool,
     osrm_problem: str,
-    key_rejected: bool = False,
 ) -> str:
     parts: list[str] = []
-    if key_rejected:
-        parts.append(
-            "OpenRouteService rejected the API key, so these routes are from the public OSRM demo "
-            "(car profile, not HGV). In the HeiGIT account dashboard, use the Copy button for the full "
-            "token. It is much longer than the shortened value shown on screen."
-        )
-    elif used_osrm or ors_limited:
+    if used_osrm or ors_limited:
         parts.append(
             "OpenRouteService returned fewer than 3 driving-hgv alternatives. "
             "Hosted alternatives are limited to about 100 km (62 miles) and 3 routes. "

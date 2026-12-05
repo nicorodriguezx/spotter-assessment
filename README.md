@@ -8,8 +8,6 @@ A driver enters two US places, a departure time, and a load weight. The app draw
 
 Not linked yet. The app is set up as one free Render web service (`render.yaml` and `Dockerfile`). The first request after the service has been idle can take about a minute while the free instance wakes up. Open the URL a minute before you show it.
 
-Replace `ORS_API_KEY` on the host with the full token from the HeiGIT account dashboard. Use the Copy button. The value shown on screen is shortened, and a shortened key is rejected. A working token is long and usually starts with `ey`.
-
 ## Quick start
 
 Requirements: Python 3.12 or 3.13, Node.js 22, and an OpenRouteService key.
@@ -143,21 +141,21 @@ Production is one process. The Dockerfile builds the React app and Django serves
 - OSRM fallback routes are for cars, not trucks, and the public demo can be slow or refuse traffic.
 - Hosted ORS will not compute alternative routes longer than about 100 km.
 - Free Open-Meteo use is non-commercial. ORS Basic is 2,000 directions per day.
-- A shortened API key is rejected. The dashboard Copy button is required.
 
 ## What I would do next
 
-- Require the full HeiGIT token in a startup check so a shortened key fails before the first trip.
 - Add a truck profile on the fallback if a second routing key is available.
 - Show the numeric risk contribution of wind, rain, and snow inside the popup, not only the winning class.
 - Record a couple of real ORS responses as fixtures so a demo still runs when the daily quota is spent.
 
-## Loom outline (5 to 10 minutes)
+## Loom outline (under 5 minutes)
 
-- 0:00 Who I am, what this is, React + Django.
-- 0:30 Live trip: origin, destination, departure, load. Three routes when ORS allows them, and the recommendation sentence.
-- 2:30 Open a checkpoint. The ETA is later than departure by the driving time, and the weather is for that hour. Change the load across 30,000 lb or 40,000 lb and show the class change.
-- 4:00 Drag the 0 to 48 hour slider. It does not reload.
-- 5:00 Code: sampling and ETA, `risk.py` with the boundary tests, `recommend.py` order.
-- 7:00 Why ORS, Open-Meteo, and OSRM. Half-interval miles. Caching and the 100 km alternative cap.
-- 8:00 What another day would add, then stop.
+The free Loom plan cuts a recording off at 5:00. Aim to finish by 4:50, then check the published duration before submitting.
+
+- 0:00 Name, what this is, React and Django (20 s).
+- 0:20 A short trip: origin, destination, departure, and load. Three truck routes, the recommended one, and the reason (1 min 10 s).
+- 1:30 Open a checkpoint. The ETA is later than departure by the driving time, and the weather is for that hour. Change the load across 30,000 lb or 40,000 lb and show the class change (1 min).
+- 2:30 Drag the 0 to 48 hour slider. It does not reload (30 s).
+- 3:00 Code: sampling and ETA, `risk.py` with the boundary tests, `recommend.py` order (1 min 15 s).
+- 4:15 Why OpenRouteService, Open-Meteo, and the OSRM fallback. The 100 km alternative cap, then what another day would add (35 s).
+- 4:50 Stop.
